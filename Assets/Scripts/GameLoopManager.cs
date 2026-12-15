@@ -17,6 +17,10 @@ public class GameLoopManager : MonoBehaviour
     public float ballSpeed = 1.2f;
     public float speedIncreasePerHit = 0.03f;
 
+    [Header("Sound")]
+    public AudioSource audioSource;
+    public AudioClip shootHitClip;
+
     public bool IsPaused { get; private set; }
     public bool IsGameOver { get; private set; }
 
@@ -94,14 +98,18 @@ public class GameLoopManager : MonoBehaviour
     private void SpawnBall()
     {
         ColorRecipe recipe = recipeDatabase.GetRandomRecipe();
+        if (recipe == null || (recipe.redDrops == 0 && recipe.yellowDrops == 0 && recipe.blueDrops == 0))
+            return;
+
         TargetBall newBall = Instantiate(ballPrefab, spawnPoint.position, Quaternion.identity);
         newBall.Init(recipe, ballSpeed);
         _activeBalls.Add(newBall);
     }
 
+
     private void CheckMatchWithFrontBall()
     {
-        if (IsGameOver || IsPaused || _activeBalls.Count == 0) return;
+        if (IsGameOver || _activeBalls.Count == 0) return;
 
         TargetBall frontBall = _activeBalls[0];
         if (frontBall.Recipe.Matches(flaskMixer.RedCount, flaskMixer.YellowCount, flaskMixer.BlueCount))
@@ -116,6 +124,12 @@ public class GameLoopManager : MonoBehaviour
             Destroy(frontBall.gameObject);
             flaskMixer.ClearFlask();
 
+            if (audioSource != null && shootHitClip != null)
+            {
+                audioSource.pitch = Random.Range(0.95f, 1.08f);
+                audioSource.PlayOneShot(shootHitClip);
+            }
+
             if (_activeBalls.Count == 0)
             {
                 _spawnTimer = 0f;
@@ -123,6 +137,7 @@ public class GameLoopManager : MonoBehaviour
             }
         }
     }
+
 
     private void TriggerGameOver()
     {
