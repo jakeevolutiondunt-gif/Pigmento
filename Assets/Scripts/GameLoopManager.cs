@@ -17,31 +17,45 @@ public class GameLoopManager : MonoBehaviour
     public float ballSpeed = 1.2f;
     public float speedIncreasePerHit = 0.03f;
 
+    public bool IsPaused { get; private set; }
+    public bool IsGameOver { get; private set; }
+
     private readonly List<TargetBall> _activeBalls = new List<TargetBall>();
     private float _spawnTimer;
     private int _score;
-    private bool _isGameOver;
 
     private void Start()
     {
+        Time.timeScale = 1f;
+        IsPaused = false;
+        IsGameOver = false;
+
         flaskMixer.OnFlaskChanged += CheckMatchWithFrontBall;
         SpawnBall();
     }
 
     private void OnDestroy()
     {
+        Time.timeScale = 1f;
         if (flaskMixer != null)
             flaskMixer.OnFlaskChanged -= CheckMatchWithFrontBall;
     }
 
     private void Update()
     {
-        if (_isGameOver)
+        if (IsGameOver)
         {
             if (Input.GetKeyDown(KeyCode.R))
-                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+                RestartScene();
             return;
         }
+
+        if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P))
+        {
+            TogglePause();
+        }
+
+        if (IsPaused) return;
 
         _spawnTimer += Time.deltaTime;
         if (_spawnTimer >= spawnInterval)
@@ -60,6 +74,23 @@ public class GameLoopManager : MonoBehaviour
         }
     }
 
+    public void TogglePause()
+    {
+        if (IsGameOver) return;
+
+        IsPaused = !IsPaused;
+        Time.timeScale = IsPaused ? 0f : 1f;
+
+        if (uiManager != null)
+            uiManager.SetPausePanel(IsPaused);
+    }
+
+    public void RestartScene()
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
     private void SpawnBall()
     {
         ColorRecipe recipe = recipeDatabase.GetRandomRecipe();
@@ -70,14 +101,16 @@ public class GameLoopManager : MonoBehaviour
 
     private void CheckMatchWithFrontBall()
     {
-        if (_isGameOver || _activeBalls.Count == 0) return;
+        if (IsGameOver || IsPaused || _activeBalls.Count == 0) return;
 
         TargetBall frontBall = _activeBalls[0];
         if (frontBall.Recipe.Matches(flaskMixer.RedCount, flaskMixer.YellowCount, flaskMixer.BlueCount))
         {
             _score += 10;
-            uiManager.UpdateScore(_score);
             ballSpeed += speedIncreasePerHit;
+
+            if (uiManager != null)
+                uiManager.UpdateScore(_score);
 
             _activeBalls.RemoveAt(0);
             Destroy(frontBall.gameObject);
@@ -93,8 +126,9 @@ public class GameLoopManager : MonoBehaviour
 
     private void TriggerGameOver()
     {
-        _isGameOver = true;
-        Debug.Log($"GAME OVER! Итоговый счёт: {_score}");
+        IsGameOver = true;
+        Time.timeScale = 0f;
+
         if (uiManager != null)
             uiManager.ShowGameOver(_score);
     }

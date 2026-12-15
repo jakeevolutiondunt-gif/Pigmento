@@ -6,6 +6,12 @@ using UnityEngine.UI;
 
 public class GameUIManager : MonoBehaviour
 {
+    [Header("Pause")]
+    public GameLoopManager gameLoopManager;
+    public GameObject pausePanel;
+    public Button pauseButton;
+    public Button resumeButton;
+
     [Header("Links")]
     public FlaskMixer flaskMixer;
     public ColorRecipeDatabase recipeDatabase;
@@ -30,6 +36,10 @@ public class GameUIManager : MonoBehaviour
     private void Start()
     {
         gameOverPanel.SetActive(false);
+
+        pausePanel.SetActive(false);
+        pauseButton.onClick.AddListener(() => gameLoopManager.TogglePause());
+        resumeButton.onClick.AddListener(() => gameLoopManager.TogglePause());
 
         redButton.onClick.AddListener(() => OnPigmentPressed(PigmentType.Red));
         yellowButton.onClick.AddListener(() => OnPigmentPressed(PigmentType.Yellow));
@@ -109,7 +119,17 @@ public class GameUIManager : MonoBehaviour
 
     private void OnPigmentPressed(PigmentType type) => flaskMixer.AddPigment(type);
     private void OnClearPressed() => flaskMixer.ClearFlask();
-    private void RestartGame() => SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    public void SetPausePanel(bool isPaused)
+    {
+        if (pausePanel != null)
+            pausePanel.SetActive(isPaused);
+    }
+
+    private void RestartGame()
+    {
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
 
     private void AnimateButtonPress(Button btn, bool isPressed)
     {
